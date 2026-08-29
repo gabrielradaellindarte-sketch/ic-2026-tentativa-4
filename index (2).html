@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Atlas Geoeconômico | Conflitos e América Latina</title>
+  <meta name="description" content="Atlas interativo sobre como conflitos no Oriente Médio podem repercutir na América Latina por energia, alimentos, comércio, inflação e relações internacionais." />
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://tile.openstreetmap.org">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root{
+      --bg:#07111f;
+      --bg2:#0a1627;
+      --card:rgba(12,28,46,.76);
+      --card2:rgba(9,22,38,.92);
+      --line:rgba(156,198,229,.15);
+      --text:#edf6ff;
+      --muted:#91a8bd;
+      --cyan:#59e1ff;
+      --blue:#5c8dff;
+      --amber:#ffbf69;
+      --red:#ff6b7a;
+      --green:#70e0a5;
+      --shadow:0 24px 80px rgba(0,0,0,.34);
+      --radius:24px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      color:var(--text);background:radial-gradient(circle at 15% 10%,#123052 0,transparent 32%),radial-gradient(circle at 90% 20%,#172046 0,transparent 28%),linear-gradient(180deg,var(--bg),#050b14 70%,#07101b);overflow-x:hidden;
+    }
+    a{color:inherit;text-decoration:none}
+    button,input,select{font:inherit}
+    .noise{position:fixed;inset:0;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E")}
+    .topbar{position:sticky;top:0;z-index:1000;border-bottom:1px solid var(--line);backdrop-filter:blur(18px);background:rgba(4,11,20,.68)}
+    .nav{max-width:1220px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:18px}
+    .brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.2px}
+    .brand-mark{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--cyan),var(--blue));color:#04111e;box-shadow:0 8px 28px rgba(89,225,255,.26)}
+    .navlinks{display:flex;gap:20px;margin-left:auto;color:var(--muted);font-size:13px}
+    .navlinks a:hover{color:var(--text)}
+    .pill{padding:8px 11px;border:1px solid var(--line);border-radius:999px;color:#cde6f5;font-size:11px;letter-spacing:.4px;text-transform:uppercase}
+    .hero{max-width:1220px;margin:0 auto;padding:80px 20px 54px;display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:end}
+    .eyebrow{display:inline-flex;gap:9px;align-items:center;padding:8px 12px;border:1px solid rgba(89,225,255,.24);background:rgba(89,225,255,.06);border-radius:999px;color:#b6eff9;font-size:12px;font-weight:700}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 18px var(--cyan)}
+    h1{font-size:clamp(44px,6.3vw,82px);line-height:.96;margin:20px 0 22px;letter-spacing:-4px;max-width:850px}
+    .gradient{background:linear-gradient(100deg,#fff 12%,#c7f7ff 44%,#80b7ff 80%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .hero p{color:#b6c7d7;font-size:18px;line-height:1.65;max-width:720px;margin:0}
+    .hero-actions{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
+    .btn{border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--text);padding:12px 16px;border-radius:14px;cursor:pointer;font-weight:750;transition:.22s}
+    .btn:hover{transform:translateY(-2px);border-color:rgba(89,225,255,.4);background:rgba(89,225,255,.08)}
+    .btn.primary{background:linear-gradient(135deg,#62e7ff,#658aff);border:0;color:#06111d}
+    .hero-card{background:linear-gradient(145deg,rgba(19,42,67,.8),rgba(9,18,32,.92));border:1px solid var(--line);border-radius:30px;padding:20px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+    .hero-card:before{content:"";position:absolute;width:230px;height:230px;border-radius:50%;background:rgba(89,225,255,.12);filter:blur(30px);top:-100px;right:-80px}
+    .orb{height:280px;border-radius:22px;position:relative;overflow:hidden;background:radial-gradient(circle at 70% 30%,rgba(89,225,255,.17),transparent 40%),linear-gradient(155deg,#081a2e,#08111f)}
+    .orb-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(122,194,224,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(122,194,224,.08) 1px,transparent 1px);background-size:26px 26px;transform:perspective(600px) rotateX(55deg) translateY(80px);transform-origin:bottom}
+    .orb-path{position:absolute;inset:0}
+    .hero-stat{position:absolute;left:18px;bottom:18px;background:rgba(4,12,21,.75);border:1px solid var(--line);backdrop-filter:blur(12px);border-radius:16px;padding:12px 14px}
+    .hero-stat strong{font-size:24px}.hero-stat span{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+    section{max-width:1220px;margin:auto;padding:42px 20px}
+    .section-head{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:18px}
+    .kicker{color:#8acfe3;text-transform:uppercase;font-weight:800;font-size:11px;letter-spacing:1.7px}
+    h2{font-size:34px;line-height:1.1;margin:6px 0 0;letter-spacing:-1.4px}
+    .sub{color:var(--muted);max-width:700px;line-height:1.6}
+    .grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 16px 50px rgba(0,0,0,.2)}
+    .metric{padding:20px;min-height:150px;position:relative;overflow:hidden}.metric .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}.metric .value{font-size:35px;font-weight:850;margin-top:15px;letter-spacing:-1.4px}.metric .note{font-size:12px;color:#96abbf;margin-top:6px;line-height:1.4}.spark{position:absolute;right:-10px;bottom:-15px;width:130px;height:75px;opacity:.55}
+    .map-shell{display:grid;grid-template-columns:1.62fr .78fr;gap:14px}
+    #map{height:625px;border-radius:26px;overflow:hidden;border:1px solid var(--line);background:#081421}
+    .leaflet-container{background:#081421;font-family:inherit}.leaflet-control-zoom a{background:#0b1a2b!important;color:#dff6ff!important;border-color:#20394f!important}.leaflet-control-attribution{background:rgba(4,11,19,.75)!important;color:#91a8bd!important}.leaflet-control-attribution a{color:#8edfff!important}
+    .side{padding:18px;display:flex;flex-direction:column;min-height:625px}.side-title{font-weight:800;font-size:18px}.side-desc{font-size:13px;color:var(--muted);line-height:1.5;margin:8px 0 14px}.select{width:100%;background:#0a1a2b;color:var(--text);border:1px solid var(--line);padding:11px;border-radius:12px;outline:none}
+    .country-panel{margin-top:14px;padding:16px;border-radius:18px;background:rgba(4,13,24,.62);border:1px solid var(--line);flex:1}.country-name{font-size:26px;font-weight:850}.tag{display:inline-flex;margin-top:8px;padding:6px 9px;border-radius:999px;font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:800;border:1px solid rgba(255,255,255,.1);color:#cfe9f4}.impact-list{margin-top:14px;display:grid;gap:10px}.impact-item{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:center}.impact-item span{font-size:11px;color:var(--muted)}.bar{height:8px;background:#132537;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--cyan),var(--blue))}
+    .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.legend span{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px}.dot2{width:9px;height:9px;border-radius:50%}.amber{background:var(--amber)}.cyan{background:var(--cyan)}.red{background:var(--red)}.green{background:var(--green)}
+    .cause{padding:22px;min-height:235px}.cause .num{font-size:12px;color:#6fdcf4;font-weight:900}.cause h3{font-size:21px;margin:9px 0}.cause p{color:var(--muted);line-height:1.58;font-size:14px;margin:0}.arrow{font-size:28px;color:#5c7790;margin-top:15px}
+    .scenario{padding:26px}.slider-row{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center}.slider-label{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:7px}.range{width:100%;accent-color:#69dfff}.scenario-score{font-size:44px;font-weight:900;letter-spacing:-2px}.scenario-copy{color:var(--muted);line-height:1.55;margin-top:5px}.scenario-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}.mini{background:rgba(0,0,0,.17);border:1px solid var(--line);padding:14px;border-radius:16px}.mini strong{display:block;font-size:21px}.mini span{display:block;color:var(--muted);font-size:11px;margin-top:3px}.scenario-foot{font-size:11px;color:#6f8499;margin-top:15px}
+    .timeline{position:relative;padding:16px 0}.timeline:before{content:"";position:absolute;left:80px;top:0;bottom:0;width:1px;background:linear-gradient(var(--cyan),transparent)}.event{display:grid;grid-template-columns:80px 1fr;gap:24px;position:relative;margin:0 0 18px}.event-year{font-size:12px;font-weight:900;color:#7edffc;padding-top:17px}.event-body{padding:18px}.event-body h3{margin:0 0 5px;font-size:17px}.event-body p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+    .method{padding:26px}.step{padding:16px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:42px 1fr;gap:14px}.step:last-child{border-bottom:0}.step b{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:rgba(89,225,255,.11);color:var(--cyan)}.step strong{font-size:14px}.step p{color:var(--muted);font-size:13px;line-height:1.55;margin:4px 0 0}
+    .source{padding:18px}.source a{color:#8be9ff;text-decoration:underline;text-decoration-color:rgba(139,233,255,.25);text-underline-offset:3px}.source small{color:var(--muted);line-height:1.55}
+    footer{max-width:1220px;margin:20px auto 60px;padding:0 20px;color:#657b8f;font-size:11px;line-height:1.7}.footer-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;border-top:1px solid var(--line);padding-top:25px}
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.68);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:2000;padding:20px}.modal.show{display:flex}.modal-card{max-width:740px;width:100%;padding:26px;max-height:85vh;overflow:auto}.modal-head{display:flex;justify-content:space-between;align-items:start;gap:20px}.close{cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:12px;padding:7px 10px}.help{padding:18px;border-radius:17px;background:rgba(89,225,255,.06);border:1px solid rgba(89,225,255,.14);color:#bfe9f4;line-height:1.6;font-size:13px;margin-top:16px}
+    .fade{animation:fade .8s ease both}@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    @media(max-width:980px){.hero{grid-template-columns:1fr}.map-shell{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}.scenario-grid{grid-template-columns:repeat(2,1fr)}#map{height:560px}.side{min-height:0}.navlinks{display:none}}
+    @media(max-width:640px){h1{letter-spacing:-2.5px}.hero{padding-top:48px}.g4,.g2{grid-template-columns:1fr}.scenario-grid{grid-template-columns:1fr 1fr}.timeline:before{left:54px}.event{grid-template-columns:54px 1fr;gap:12px}.footer-grid{grid-template-columns:1fr}.nav{padding:12px 15px}section{padding:32px 15px}}
+  </style>
+</head>
+<body>
+<div class="noise"></div>
+<header class="topbar">
+  <nav class="nav">
+    <a class="brand" href="#top"><span class="brand-mark">✦</span><span>ATLAS<br><small style="color:#82a8bd;font-size:9px;letter-spacing:1.5px">GEOECONÔMICO</small></span></a>
+    <div class="navlinks">
+      <a href="#mapa">Mapa</a><a href="#impactos">Impactos</a><a href="#simulador">Simulador</a><a href="#metodo">Método</a><a href="#fontes">Fontes</a>
+    </div>
+    <span class="pill">Projeto escolar • 2026</span>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero fade">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Conexões que atravessam oceanos</div>
+      <h1><span class="gradient">Quando uma guerra acontece longe, a economia pode sentir perto.</span></h1>
+      <p>Um atlas interativo para investigar como conflitos no Oriente Médio podem repercutir na América Latina através de energia, alimentos, transporte, inflação, comércio e relações internacionais.</p>
+      <div class="hero-actions"><a class="btn primary" href="#mapa">Explorar o mapa →</a><button class="btn" onclick="openModal()">Como ler este atlas?</button></div>
+    </div>
+    <div class="hero-card">
+      <div class="orb">
+        <div class="orb-grid"></div>
+        <svg class="orb-path" viewBox="0 0 520 280" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#59e1ff"/><stop offset="1" stop-color="#698bff"/></linearGradient></defs>
+          <path d="M75,120 C190,35 250,220 420,150" fill="none" stroke="url(#lg)" stroke-width="2.5" stroke-dasharray="6 7" opacity=".9"/>
+          <circle cx="75" cy="120" r="8" fill="#59e1ff"/><circle cx="420" cy="150" r="8" fill="#698bff"/>
+          <circle cx="75" cy="120" r="18" fill="none" stroke="#59e1ff" opacity=".25"/><circle cx="420" cy="150" r="18" fill="none" stroke="#698bff" opacity=".25"/>
+          <text x="48" y="105" fill="#9bd9ea" font-size="11">ORIENTE MÉDIO</text><text x="390" y="135" fill="#9bb8ef" font-size="11">AMÉRICA LATINA</text>
+        </svg>
+        <div class="hero-stat"><strong>5</strong><span>canais de transmissão analisados</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="impactos">
+    <div class="section-head"><div><div class="kicker">Painel de leitura</div><h2>O impacto não chega em linha reta</h2></div><div class="sub">Energia pode afetar transporte; transporte pode afetar preços; preços podem pressionar famílias e empresas. A cadeia é sistêmica.</div></div>
+    <div class="grid g4">
+      <div class="card metric"><div class="label">Energia</div><div class="value">24%</div><div class="note">projeção de alta do índice global de energia em 2026, no cenário do Banco Mundial.</div></div>
+      <div class="card metric"><div class="label">Fertilizantes</div><div class="value">31%</div><div class="note">alta projetada em 2026 no cenário de choque de commodities do Banco Mundial.</div></div>
+      <div class="card metric"><div class="label">Commodities</div><div class="value">16%</div><div class="note">alta projetada para os preços globais de commodities em 2026, segundo o cenário citado.</div></div>
+      <div class="card metric"><div class="label">Petróleo</div><div class="value">US$ 92</div><div class="note">Brent próximo desse nível no momento descrito pelo relatório de agosto de 2026 da IEA. Volatilidade é a palavra-chave.</div></div>
+    </div>
+  </section>
+
+  <section id="mapa">
+    <div class="section-head"><div><div class="kicker">Mapa interativo</div><h2>Onde a pressão pode aparecer?</h2></div><div class="sub">Clique nos países para ver uma leitura qualitativa dos principais canais de impacto. As pontuações são analíticas, não um índice oficial.</div></div>
+    <div class="map-shell">
+      <div class="card" style="overflow:hidden"><div class="map-wrap">
+        <div id="map"></div>
+        <div class="map-toolbar" id="mapToolbar">
+          <button class="map-chip active" data-mode="exposure">Exposição total</button>
+          <button class="map-chip" data-mode="energy">Energia</button>
+          <button class="map-chip" data-mode="food">Alimentos</button>
+          <button class="map-chip" data-mode="trade">Comércio</button>
+          <button class="map-chip" data-mode="div">Diversificação</button>
+          <button class="map-chip" id="resetMap">↺ Visão geral</button>
+        </div>
+        <div class="map-status" id="mapStatus">Carregando fronteiras...</div>
+      </div></div>
+      <div class="card side">
+        <div class="side-title">Painel por país</div>
+        <div class="side-desc">Use o seletor ou clique nos marcadores. Compare energia, alimentos, comércio e exposição financeira.</div>
+        <select id="countrySelect" class="select" aria-label="Selecionar país"></select>
+        <div class="country-panel" id="countryPanel"></div>
+        <div class="map-stat"><small>Índice visual selecionado</small><b id="selectedIndex">--</b></div>
+        <div class="source-note">Os níveis do mapa são uma síntese didática dos canais discutidos no projeto. Não constituem classificação oficial de risco.</div>
+
+        <div class="legend"><span><i class="dot2 cyan"></i> energia</span><span><i class="dot2 amber"></i> alimentos</span><span><i class="dot2 red"></i> comércio</span><span><i class="dot2 green"></i> diversificação</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><div><div class="kicker">Cadeia causal</div><h2>Do choque externo ao cotidiano</h2></div><div class="sub">Um exercício de pensamento computacional: decompor um problema grande em entradas, processos e efeitos observáveis.</div></div>
+    <div class="grid g4">
+      <div class="card cause"><div class="num">01 / ENTRADA</div><h3>Conflito geopolítico</h3><p>Risco de interrupção de produção, rotas marítimas, comércio e expectativas dos agentes econômicos.</p><div class="arrow">↓</div></div>
+      <div class="card cause"><div class="num">02 / TRANSMISSÃO</div><h3>Energia & logística</h3><p>Petróleo, derivados, gás, fretes e seguros podem subir, alterando custos de transporte e produção.</p><div class="arrow">↓</div></div>
+      <div class="card cause"><div class="num">03 / PROPAGAÇÃO</div><h3>Alimentos & indústria</h3><p>Combustíveis e fertilizantes entram na estrutura de custos do campo, da indústria e da distribuição.</p><div class="arrow">↓</div></div>
+      <div class="card cause"><div class="num">04 / RESULTADO</div><h3>Inflação & decisões</h3><p>Famílias, empresas e governos ajustam consumo, investimentos, juros, subsídios e prioridades.</p><div class="arrow">✓</div></div>
+    </div>
+  </section>
+
+  <section id="simulador">
+    <div class="section-head"><div><div class="kicker">Laboratório</div><h2>Simulador de choque geopolítico</h2></div><div class="sub">Arraste o controle para testar como um choque maior ou menor pode ampliar a pressão sobre diferentes canais. É um cenário pedagógico, não uma previsão.</div></div>
+    <div class="card scenario">
+      <div class="slider-row"><div><div class="slider-label"><span>Intensidade do choque</span><strong id="shockLabel">50 / 100</strong></div><input id="shock" class="range" type="range" min="0" max="100" value="50"></div><div class="scenario-score" id="score">54</div></div>
+      <div class="scenario-copy" id="scenarioCopy"></div>
+      <div class="scenario-grid" id="scenarioGrid"></div>
+      <div class="scenario-foot">Nota: os valores deste painel são uma modelagem didática proporcional aos canais discutidos no projeto e não representam projeções oficiais.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><div><div class="kicker">Conexões regionais</div><h2>O que muda em cada tipo de economia?</h2></div><div class="sub">A mesma turbulência pode produzir efeitos diferentes dependendo da posição do país no comércio, na produção de energia e nas cadeias de alimentos.</div></div>
+    <div class="grid g3">
+      <div class="card cause"><div class="num">EXPORTADORES DE ENERGIA</div><h3>Choque com duas faces</h3><p>Países exportadores podem ganhar receita com preços maiores, mas também sofrem com custos internos, volatilidade cambial e pressão sobre combustíveis.</p></div>
+      <div class="card cause"><div class="num">IMPORTADORES</div><h3>Conta externa pressionada</h3><p>Energia mais cara pode aumentar despesas de importação, transporte e produção, comprimindo renda disponível e demanda.</p></div>
+      <div class="card cause"><div class="num">ECONOMIAS DIVERSIFICADAS</div><h3>Amortecedores existem</h3><p>Fontes domésticas de energia, produção agrícola e parceiros comerciais diversificados podem reduzir a intensidade do choque.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><div><div class="kicker">Linha do tempo</div><h2>Como o efeito econômico se espalha</h2></div><div class="sub">Uma narrativa visual para transformar o tema em sequência lógica.</div></div>
+    <div class="timeline">
+      <div class="event"><div class="event-year">T0</div><div class="card event-body"><h3>Risco geopolítico sobe</h3><p>Mercados passam a precificar interrupções, atrasos e incerteza. A expectativa entra no cálculo antes do impacto físico completo.</p></div></div>
+      <div class="event"><div class="event-year">T+1</div><div class="card event-body"><h3>Energia e transporte reagem</h3><p>Petróleo, derivados, fretes e seguros podem transmitir o choque para empresas que dependem de logística.</p></div></div>
+      <div class="event"><div class="event-year">T+2</div><div class="card event-body"><h3>Custos agrícolas e industriais aparecem</h3><p>Fertilizantes, combustíveis e insumos pressionam cadeias produtivas, com intensidade diferente por país.</p></div></div>
+      <div class="event"><div class="event-year">T+3</div><div class="card event-body"><h3>Famílias e políticas respondem</h3><p>Consumo pode desacelerar, governos podem agir sobre impostos ou subsídios e bancos centrais podem enfrentar um dilema entre inflação e crescimento.</p></div></div>
+    </div>
+  </section>
+
+  <section id="metodo">
+    <div class="section-head"><div><div class="kicker">Pensamento computacional</div><h2>Como transformar geopolítica em um sistema legível</h2></div><div class="sub">A estrutura abaixo acompanha a proposta metodológica do trabalho: pesquisa, dados, mapa, questionários e análise.</div></div>
+    <div class="card method">
+      <div class="step"><b>01</b><div><strong>Decomposição</strong><p>Separar o tema em energia, alimentos, comércio, inflação, relações internacionais e grupos mais expostos.</p></div></div>
+      <div class="step"><b>02</b><div><strong>Reconhecimento de padrões</strong><p>Buscar cadeias que se repetem em diferentes países: choque de oferta → custos → preços → resposta econômica.</p></div></div>
+      <div class="step"><b>03</b><div><strong>Abstração</strong><p>Representar sistemas complexos por indicadores qualitativos, gráficos e fluxos, sem fingir que um único número explica toda a realidade.</p></div></div>
+      <div class="step"><b>04</b><div><strong>Algoritmo</strong><p>Converter entradas em uma sequência interpretável: selecionar país → avaliar canais → comparar → testar cenário.</p></div></div>
+      <div class="step"><b>05</b><div><strong>Validação</strong><p>Separar dados oficiais, interpretações do projeto e simulações didáticas. Essa distinção evita transformar cenário em fato.</p></div></div>
+    </div>
+  </section>
+
+  <section id="fontes">
+    <div class="section-head"><div><div class="kicker">Fontes & transparência</div><h2>De onde veio cada peça?</h2></div><div class="sub">A base escolar foi combinada com fontes institucionais recentes para enriquecer o atlas. Os valores simulados são identificados como simulados.</div></div>
+    <div class="grid g2">
+      <div class="card source"><strong>Material do projeto</strong><br><small>O escopo, a pergunta de pesquisa, os objetivos e a proposta de criação de um mapa interativo vêm do material enviado pelo grupo.</small><br><br><small>“Criação de um mapa interativo ... para apresentar as principais guerras atuais do Oriente Médio e seus possíveis impactos nas Américas.”</small></div>
+      <div class="card source"><strong>Banco Mundial • Commodity Markets Outlook 2026</strong><br><small>Usado para contexto de preços de energia, fertilizantes, commodities e transmissão do choque para inflação e segurança alimentar.</small><br><br><a href="https://www.worldbank.org/pt/news/press-release/2026/04/28/commodity-markets-outlook-april-2026-press-release" target="_blank" rel="noopener">Abrir fonte institucional ↗</a></div>
+      <div class="card source"><strong>Agência Internacional de Energia • Oil Market Report</strong><br><small>Usado para contexto de oferta global, estoques, transporte pelo Estreito de Ormuz e volatilidade do petróleo.</small><br><br><a href="https://www.iea.org/reports/oil-market-report-august-2026" target="_blank" rel="noopener">Abrir relatório de agosto de 2026 ↗</a></div>
+      <div class="card source"><strong>OpenStreetMap + Leaflet</strong><br><small>O mapa é renderizado com Leaflet e dados cartográficos do OpenStreetMap. A camada geográfica é visual e não constitui evidência econômica por si só.</small></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="footer-grid">
+    <div><strong>ATLAS GEOECONÔMICO</strong><br>Conflitos no Oriente Médio e impactos socioeconômicos na América Latina.<br>Projeto educacional. Conteúdo analítico e visual.</div>
+    <div>Elaborado a partir do material do grupo e de fontes institucionais. Valores de cenário são ilustrativos. A realidade econômica é mais complexa que qualquer índice único.</div>
+  </div>
+</footer>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="card modal-card">
+    <div class="modal-head"><div><div class="kicker">Guia rápido</div><h2 style="margin-top:4px">Como ler o atlas?</h2></div><button class="close" onclick="closeModal()">✕</button></div>
+    <div class="help">Este site não afirma que um conflito automaticamente causa um aumento específico em determinado país. Ele mostra <b>canais de transmissão</b> e usa um simulador didático para tornar relações econômicas complexas mais fáceis de explorar.</div>
+    <p class="sub" style="margin-top:18px">No mapa, selecione um país. Nos indicadores, veja o choque global de commodities usado como referência. No simulador, aumente a intensidade do choque e observe como os canais são recalculados proporcionalmente.</p>
+    <p class="sub">O foco acompanha o trabalho enviado: entender como acontecimentos no Oriente Médio podem afetar a América e especialmente o mercado brasileiro, relações internacionais e BRICS.</p>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const countries = [
+ {id:'BR',iso:'BRA',name:'Brasil',lat:-14.2,lon:-51.9,energy:62,food:48,trade:56,div:82,tag:'grande economia diversificada',text:'Choques de petróleo e logística podem chegar por combustíveis, fretes, alimentos e inflação. A diversificação produtiva e a produção doméstica de energia funcionam como amortecedores parciais.'},
+ {id:'MX',iso:'MEX',name:'México',lat:23.6,lon:-102.5,energy:58,food:46,trade:70,div:77,tag:'forte integração norte-americana',text:'A exposição combina energia, comércio e cadeias industriais. A integração regional pode amortecer alguns efeitos, enquanto custos de energia e transporte podem reverberar sobre manufatura e preços.'},
+ {id:'CO',iso:'COL',name:'Colômbia',lat:4.6,lon:-74.1,energy:72,food:51,trade:49,div:68,tag:'exportador de energia',text:'Preços de energia podem melhorar receitas de exportação em alguns momentos, mas volatilidade pode pressionar combustíveis, transporte e inflação doméstica.'},
+ {id:'VE',iso:'VEN',name:'Venezuela',lat:7,lon:-66,energy:86,food:69,trade:62,div:42,tag:'alta exposição ao petróleo',text:'A forte relação com hidrocarbonetos amplia a sensibilidade a preços e demanda globais. O efeito líquido depende do balanço entre receita externa e custos internos.'},
+ {id:'GY',iso:'GUY',name:'Guiana',lat:5,lon:-59,energy:82,food:57,trade:54,div:46,tag:'produtora de petróleo',text:'Uma economia com expansão do setor de petróleo pode capturar parte de preços elevados, ao mesmo tempo em que enfrenta riscos de concentração e volatilidade.'},
+ {id:'AR',iso:'ARG',name:'Argentina',lat:-34,lon:-64,energy:61,food:58,trade:55,div:63,tag:'agroexportadora',text:'A conexão entre energia, agricultura, câmbio e exportações torna o país sensível ao preço de insumos e às mudanças nos mercados internacionais.'},
+ {id:'CL',iso:'CHL',name:'Chile',lat:-33.4,lon:-70.7,energy:54,food:43,trade:67,div:75,tag:'economia aberta',text:'Uma economia muito integrada ao comércio global pode sentir fretes, energia e demanda externa. Diversificação de parceiros ajuda a espalhar o risco.'},
+ {id:'PE',iso:'PER',name:'Peru',lat:-9.2,lon:-75,energy:52,food:47,trade:61,div:68,tag:'mineração e comércio',text:'O canal externo passa por energia, alimentos, comércio e demanda por minerais. A sensibilidade varia conforme preços internacionais e custos logísticos.'},
+ {id:'PA',iso:'PAN',name:'Panamá',lat:8.5,lon:-80,energy:64,food:46,trade:85,div:76,tag:'hub logístico',text:'Rotas marítimas e logística são centrais. Alterações persistentes em fretes, seguros ou tráfego internacional podem ter efeitos relevantes sobre serviços.'},
+ {id:'BO',iso:'BOL',name:'Bolívia',lat:-16.3,lon:-63.6,energy:57,food:55,trade:40,div:52,tag:'energia e matérias-primas',text:'A exposição combina energia, matérias-primas e comércio regional. O impacto depende do comportamento dos preços internacionais e das importações.'},
+ {id:'EC',iso:'ECU',name:'Equador',lat:-1.4,lon:-78.4,energy:68,food:50,trade:58,div:58,tag:'petróleo e exportações',text:'Petróleo e comércio externo conectam o país à volatilidade global. Custos de transporte podem reforçar o impacto sobre preços internos.'},
+ {id:'UY',iso:'URY',name:'Uruguai',lat:-32.8,lon:-56,energy:46,food:44,trade:57,div:79,tag:'economia diversificada',text:'A diversificação e a matriz energética reduzem parte da exposição, mas comércio exterior e custos logísticos continuam importantes.'},
+ {id:'PY',iso:'PRY',name:'Paraguai',lat:-23.4,lon:-58.4,energy:41,food:42,trade:51,div:76,tag:'energia hidrelétrica',text:'A forte presença de energia hidrelétrica cria um amortecedor no canal energético, enquanto agricultura, câmbio e comércio continuam sensíveis aos custos externos.'},
+ {id:'CR',iso:'CRI',name:'Costa Rica',lat:9.9,lon:-84.1,energy:44,food:46,trade:64,div:73,tag:'serviços e comércio',text:'O país é mais sensível ao comércio, turismo, transporte e preços de importação do que à produção doméstica de petróleo.'},
+ {id:'DO',iso:'DOM',name:'Rep. Dominicana',lat:18.9,lon:-70.2,energy:63,food:52,trade:69,div:61,tag:'economia importadora',text:'A dependência de energia importada aumenta a sensibilidade a petróleo, fretes e preços de bens transportados.'},
+ {id:'GT',iso:'GTM',name:'Guatemala',lat:15.8,lon:-90.2,energy:55,food:57,trade:63,div:62,tag:'agricultura e comércio',text:'Energia, fertilizantes e alimentos são canais relevantes, enquanto a integração comercial oferece oportunidades de diversificação.'},
+ {id:'CU',iso:'CUB',name:'Cuba',lat:21.5,lon:-79.5,energy:71,food:72,trade:46,div:39,tag:'alta sensibilidade a importações',text:'A forte dependência de importações torna energia, alimentos e logística especialmente importantes em um cenário de choque externo.'}
+];
+
+const modeLabels={exposure:'Exposição total',energy:'Energia',food:'Alimentos',trade:'Comércio',div:'Diversificação'};
+let currentMode='exposure';
+let countryLayer=null;
+let labelLayer=null;
+let baseLayer=null;
+let selectedId='BR';
+let geoLoaded=false;
+
+const map = L.map('map',{scrollWheelZoom:false,worldCopyJump:false,zoomControl:true,minZoom:2,maxZoom:7,maxBounds:[[-40,-125],[35,-25]],maxBoundsViscosity:0.85}).setView([-8,-63],3.35);
+baseLayer=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:7,attribution:'© OpenStreetMap contributors © CARTO'}).addTo(map);
+
+function getScore(c,mode){
+  if(mode==='energy') return c.energy;
+  if(mode==='food') return c.food;
+  if(mode==='trade') return c.trade;
+  if(mode==='div') return c.div;
+  return Math.round((c.energy+c.food+c.trade+(100-c.div))/4);
+}
+
+function shade(v){
+  if(currentMode==='div'){
+    if(v>=80) return '#49dca0';
+    if(v>=70) return '#71d9b5';
+    if(v>=60) return '#97d6c8';
+    if(v>=50) return '#b9cfcc';
+    return '#d2c9bd';
+  }
+  if(v>=80) return '#ff6574';
+  if(v>=65) return '#ff9271';
+  if(v>=50) return '#ffc36d';
+  if(v>=35) return '#75d4ed';
+  return '#4a82b7';
+}
+
+function renderCountry(c){
+  const exposure=Math.round((c.energy+c.food+c.trade+(100-c.div))/4);
+  document.getElementById('countryPanel').innerHTML=`
+    <div class="country-name">${c.name}</div>
+    <span class="tag">${c.tag}</span>
+    <p style="color:#9eb2c4;font-size:13px;line-height:1.55;margin:12px 0 0">${c.text}</p>
+    <div class="impact-list">
+      ${[['Energia',c.energy],['Alimentos',c.food],['Comércio',c.trade],['Diversificação',c.div]].map(([n,v])=>`<div class="impact-item"><span>${n}</span><div class="bar"><i style="width:${v}%"></i></div></div>`).join('')}
+    </div>
+    <div style="margin-top:14px;font-size:10px;color:#6d8497">Índice geral de exposição: <b style="color:#dff8ff">${exposure}/100</b></div>`;
+  document.getElementById('selectedIndex').textContent=getScore(c,currentMode)+'/100';
+}
+
+function popup(c){
+  const s=getScore(c,currentMode);
+  return `<div style="min-width:235px"><div style="font-size:17px;font-weight:850;margin-bottom:4px">${c.name}</div><div style="font-size:11px;color:#86dff4;margin-bottom:9px">${c.tag}</div><div style="font-size:12px;line-height:1.5;color:#bcd0de">${c.text}</div><div style="margin-top:12px;padding-top:10px;border-top:1px solid #1c3549;font-size:11px"><b>${modeLabels[currentMode]}:</b> ${s}/100</div></div>`;
+}
+
+function colorStyle(feature){
+  const iso=feature.properties && (feature.properties.ISO_A3 || feature.properties['ISO3166-1-Alpha-3']);
+  const c=countries.find(x=>x.iso===iso);
+  return {color:c&&c.id===selectedId?'#ffffff':'rgba(186,226,239,.42)',weight:c&&c.id===selectedId?2.4:1,fillColor:c?shade(getScore(c,currentMode)):'#173044',fillOpacity:c?.88:0.42};
+}
+
+function onEachFeature(feature,layer){
+  const iso=feature.properties && (feature.properties.ISO_A3 || feature.properties['ISO3166-1-Alpha-3']);
+  const c=countries.find(x=>x.iso===iso);
+  if(!c){ layer.bindTooltip(feature.properties?.ADMIN || feature.properties?.name || '',{sticky:true,opacity:.78}); return; }
+  layer.bindTooltip(`<b>${c.name}</b><br><span style="opacity:.7">${modeLabels[currentMode]}: ${getScore(c,currentMode)}/100</span>`,{sticky:true,direction:'top',className:'country-label'});
+  layer.on({
+    mouseover:e=>e.target.setStyle({weight:3,color:'#ffffff',fillOpacity:1}),
+    mouseout:e=>countryLayer.resetStyle(e.target),
+    click:()=>selectCountry(c.id,true)
+  });
+  layer.bindPopup(popup(c));
+}
+
+async function loadBoundaries(){
+  const status=document.getElementById('mapStatus');
+  try{
+    const url='https://cdn.jsdelivr.net/gh/datasets/geo-countries@main/data/countries.geojson';
+    const res=await fetch(url,{cache:'force-cache'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const geo=await res.json();
+    const latinIso=new Set([
+      'MEX','GTM','BLZ','SLV','HND','NIC','CRI','PAN',
+      'CUB','HTI','DOM','JAM','PRI','TTO','BRB','BHS','GRD','LCA','VCT','DMA','ATG','KNA',
+      'COL','VEN','GUY','SUR','ECU','PER','BOL','BRA','PRY','CHL','ARG','URY'
+    ]);
+    const filtered={type:'FeatureCollection',features:geo.features.filter(f=>{
+      const p=f.properties||{};
+      const iso=p.ISO_A3 || p['ISO3166-1-Alpha-3'];
+      return latinIso.has(iso);
+    })};
+    countryLayer=L.geoJSON(filtered,{style:colorStyle,onEachFeature}).addTo(map);
+    map.fitBounds([[-35,-118],[29,-32]],{padding:[12,12],maxZoom:4});
+    geoLoaded=true;
+    status.textContent='Fronteiras carregadas • clique em qualquer país';
+    setTimeout(()=>status.style.opacity='.55',2200);
+    refreshLabels();
+  }catch(err){
+    console.warn('GeoJSON indisponível',err);
+    status.textContent='Mapa base ativo • fronteiras detalhadas indisponíveis';
+    addFallbackMarkers();
+  }
+}
+
+function addFallbackMarkers(){
+  countries.forEach(c=>{
+    const m=L.circleMarker([c.lat,c.lon],{radius:7,color:'#dff8ff',weight:1,fillColor:shade(getScore(c,currentMode)),fillOpacity:.88}).addTo(map);
+    m.bindTooltip(c.name,{direction:'top',className:'country-label'});
+    m.bindPopup(popup(c));
+    m.on('click',()=>selectCountry(c.id,true));
+  });
+}
+
+function refreshMap(){
+  if(countryLayer) countryLayer.setStyle(colorStyle);
+  if(countryLayer){
+    countryLayer.eachLayer(layer=>{
+      const iso=layer.feature?.properties?.ISO_A3 || layer.feature?.properties?.['ISO3166-1-Alpha-3'];
+      const c=countries.find(x=>x.iso===iso);
+      if(c && layer.getTooltip()) layer.setTooltipContent(`<b>${c.name}</b><br><span style="opacity:.7">${modeLabels[currentMode]}: ${getScore(c,currentMode)}/100</span>`);
+      if(c && layer.getPopup()) layer.setPopupContent(popup(c));
+    });
+  }
+  const c=countries.find(x=>x.id===selectedId);
+  if(c) renderCountry(c);
+  refreshLabels();
+}
+
+function refreshLabels(){
+  if(labelLayer) labelLayer.clearLayers();
+}
+
+function selectCountry(id,openPopup=false){
+  const c=countries.find(x=>x.id===id); if(!c)return;
+  selectedId=id;
+  document.getElementById('countrySelect').value=id;
+  renderCountry(c);
+  if(countryLayer){
+    countryLayer.setStyle(colorStyle);
+    let found=null;
+    countryLayer.eachLayer(layer=>{
+      const iso=layer.feature?.properties?.ISO_A3 || layer.feature?.properties?.['ISO3166-1-Alpha-3'];
+      if(iso===c.iso) found=layer;
+    });
+    if(found){
+      const b=found.getBounds();
+      map.flyToBounds(b,{padding:[70,70],maxZoom:5,duration:.7});
+      if(openPopup) found.openPopup();
+    }
+  }else{
+    map.flyTo([c.lat,c.lon],5,{duration:.7});
+  }
+}
+
+const sel=document.getElementById('countrySelect');
+countries.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;sel.appendChild(o);});
+sel.addEventListener('change',e=>selectCountry(e.target.value,true));
+
+document.querySelectorAll('.map-chip[data-mode]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    currentMode=btn.dataset.mode;
+    document.querySelectorAll('.map-chip[data-mode]').forEach(x=>x.classList.toggle('active',x===btn));
+    refreshMap();
+  });
+});
+
+document.getElementById('resetMap').addEventListener('click',()=>{
+  selectedId='BR';
+  document.getElementById('countrySelect').value='BR';
+  renderCountry(countries.find(x=>x.id==='BR'));
+  if(countryLayer) map.fitBounds(countryLayer.getBounds().pad(.12),{padding:[25,25],maxZoom:4});
+  else map.setView([-10,-61],3.15);
+});
+
+renderCountry(countries[0]);
+loadBoundaries();
+
+const shock=document.getElementById('shock');
+function calcShock(v){const base={energy:24,food:12,transport:17,inflation:10};const s=v/100;return {energy:Math.round(base.energy*(.35+.95*s)),food:Math.round(base.food*(.25+1.35*s)),transport:Math.round(base.transport*(.3+1.25*s)),inflation:Math.round(base.inflation*(.2+1.15*s))};}
+function renderScenario(){const v=+shock.value;document.getElementById('shockLabel').textContent=v+' / 100';const x=calcShock(v);const score=Math.round((x.energy*1.3+x.food+x.transport*1.1+x.inflation*1.25)/3.7);document.getElementById('score').textContent=Math.min(99,score);let txt='Choque moderado: os efeitos tendem a aparecer primeiro em energia e logística, com transmissão gradual para outros preços.';if(v<30)txt='Choque baixo: a cadeia de transmissão existe, mas os amortecedores e os ajustes de mercado tendem a limitar a pressão agregada.';else if(v>70)txt='Choque alto: energia, transporte e custos produtivos ficam muito mais relevantes, elevando o risco de inflação e desaceleração.';document.getElementById('scenarioCopy').textContent=txt;const rows=[['Energia',x.energy],['Alimentos',x.food],['Transporte',x.transport],['Inflação',x.inflation]];document.getElementById('scenarioGrid').innerHTML=rows.map(([n,val])=>`<div class="mini"><strong>${val}</strong><span>${n} • pressão relativa</span></div>`).join('');}
+shock.addEventListener('input',renderScenario);renderScenario();
+setTimeout(()=>map.invalidateSize(),500);
+
+function openModal(){document.getElementById('modal').classList.add('show')}function closeModal(){document.getElementById('modal').classList.remove('show')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+setTimeout(()=>map.invalidateSize(),250);
+</script>
+</body>
+</html>
